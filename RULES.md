@@ -1,0 +1,4 @@
+- OOP with abstractions, no functional programming
+- data model types separately from runtime game object classes
+- strictly typed, no `any` or `as unknown as ...`
+- infer types where possible instead of `string` type
