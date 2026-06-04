@@ -582,11 +582,13 @@ Scene Updated
 - WebGPU renderer
 - Transform hierarchy
 
-## Phase 2 - Advanced objects
+## Phase 2 - Advanced rendering
 
-- Materials
-- Camera
-- Lights
+- Support for `Lighting` game object (implements configurable atmosphere shader, with procedural skybox, also it includes global lighting - also configurable)
+- Support for `PointLight`, `SpotLight`, `SurfaceLight` game objects
+- Support for Materials (pbr by default for all, also make custom materials for glass/metal/ground/neon, make posible to instantiate custom materials)
+- Support for `Plane`, `Sphere`, `Cylinder`
+- All IModelObjects should have configurable `CastShadows`, `ReceiveShadows` (optional, true by default)
 
 ## Phase 3 - Editor
 
@@ -598,6 +600,7 @@ Scene Updated
 
 ## Phase 4 - Scripting
 
+- `Script` GameObject
 - Scripting (compile, runtime)
 - Hot reload
 

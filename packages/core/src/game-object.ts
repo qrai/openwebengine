@@ -1,10 +1,12 @@
 import { mat4 } from "gl-matrix";
-import type { GameObjectData } from "./data.ts";
+import type { GameObjectData } from "./data-object.ts";
 import type {
     RotationData,
     ScaleData,
     Spatial,
     TransformData,
+    WithShadowFlags,
+    WithTransform,
 } from "./transform.ts";
 import { generateUid } from "./utils/uid.ts";
 
@@ -27,6 +29,15 @@ export abstract class IGameObject<
 
     /** Set when this object is added to a parent or scene; null at the root. */
     parent: IGameObject | null = null;
+
+    /**
+     * Transient renderer state, attached by the renderer's prepare pass (GPU
+     * buffers, pipeline, resolved material). Owned entirely by the renderer and
+     * **never serialized** — `serialize()`/`save()` only emit identity + `data`.
+     * Typed as `object` so `core` stays renderer-agnostic; the renderer narrows
+     * it to its own concrete render-state type.
+     */
+    $r: object | null = null;
 
     constructor(objectType: string, name: string, data: TDataModel) {
         this.uid = generateUid();
@@ -63,12 +74,24 @@ export abstract class IGameObject<
 }
 
 /**
+ * Base class for all light objects. Lights are positioned in the scene but
+ * carry no mesh — use `instanceof ILight` to identify them in extraction.
+ */
+export abstract class ILight<
+    TDataModel extends WithTransform = WithTransform,
+> extends IGameObject<TDataModel> {
+    get position(): TransformData {
+        return this.data.t;
+    }
+}
+
+/**
  * Base class for spatial objects: those with a transform, rotation, and scale.
  * Provides local- and world-space matrix calculation that walks the parent
  * chain, so a parent's transform composes into its children.
  */
 export abstract class IModel<
-    TDataModel extends Spatial = Spatial,
+    TDataModel extends Spatial & WithShadowFlags = Spatial & WithShadowFlags,
 > extends IGameObject<TDataModel> {
     get transform(): TransformData {
         return this.data.t;

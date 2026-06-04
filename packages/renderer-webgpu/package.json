@@ -9,10 +9,12 @@
   ],
   "scripts": {
     "check": "tsc -p tsconfig.json --noEmit",
-    "build": "tsc -p tsconfig.json --noEmit"
+    "build": "tsc -p tsconfig.json --noEmit",
+    "test": "bun test"
   },
   "dependencies": {
-    "@openwebengine/core": "workspace:*"
+    "@openwebengine/core": "workspace:*",
+    "gl-matrix": "^3.4.4"
   },
   "devDependencies": {
     "@webgpu/types": "^0.1.66"

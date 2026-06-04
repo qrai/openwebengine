@@ -1,10 +1,17 @@
 import { describe, expect, test } from "bun:test";
 import {
     Box,
+    Cylinder,
     Group,
+    MATERIAL_GROUND_ID,
+    MATERIAL_METAL_ID,
+    Plane,
     RuntimeScene,
+    Sphere,
+    UnknownObject,
     defaultRotation,
     defaultScale,
+    defaultShadowFlags,
     defaultTransform,
     generateUid,
     instantiate,
@@ -36,7 +43,7 @@ describe("object construction via classes", () => {
         expect(typeof box.uid).toBe("string");
         expect(box.type).toBe("Box");
         expect(box.name).toBe("Crate");
-        expect(box.color).toBe("red");
+        expect(box.materialId).toBe(MATERIAL_GROUND_ID);
         expect(box.transform).toEqual({ x: 0, y: 0, z: 0 });
     });
 
@@ -45,10 +52,40 @@ describe("object construction via classes", () => {
             t: { x: 1, y: 2, z: 3 },
             rot: defaultRotation(),
             s: defaultScale(),
-            color: "blue",
+            ...defaultShadowFlags(),
+            materialId: MATERIAL_METAL_ID,
         });
-        expect(box.color).toBe("blue");
+        expect(box.materialId).toBe(MATERIAL_METAL_ID);
         expect(box.transform.x).toBe(1);
+    });
+});
+
+describe("shadow flags (task 005)", () => {
+    test("Box defaults have castShadows and receiveShadows true", () => {
+        const box = new Box("B");
+        expect(box.data.castShadows).toBe(true);
+        expect(box.data.receiveShadows).toBe(true);
+    });
+
+    test("explicit shadow flags are preserved after save()", () => {
+        const box = new Box("B", {
+            t: defaultTransform(),
+            rot: defaultRotation(),
+            s: defaultScale(),
+            castShadows: false,
+            receiveShadows: true,
+            materialId: MATERIAL_GROUND_ID,
+        });
+        const saved = box.save();
+        expect(saved.castShadows).toBe(false);
+        expect(saved.receiveShadows).toBe(true);
+    });
+
+    test("serialize() output includes both shadow flags", () => {
+        const box = new Box("B");
+        const serialized = box.serialize();
+        expect(serialized.data.castShadows).toBe(true);
+        expect(serialized.data.receiveShadows).toBe(true);
     });
 });
 
@@ -59,7 +96,8 @@ describe("scene serialization round-trip", () => {
             t: { x: 1, y: 2, z: 3 },
             rot: defaultRotation(),
             s: defaultScale(),
-            color: "blue",
+            ...defaultShadowFlags(),
+            materialId: MATERIAL_METAL_ID,
         }));
 
         const data = scene.save();
@@ -90,13 +128,15 @@ describe("nested hierarchy traversal", () => {
             t: { x: 10, y: 0, z: 0 },
             rot: defaultRotation(),
             s: defaultScale(),
+            ...defaultShadowFlags(),
             children: [],
         });
         const child = new Box("Child", {
             t: { x: 1, y: 0, z: 0 },
             rot: defaultRotation(),
             s: defaultScale(),
-            color: "red",
+            ...defaultShadowFlags(),
+            materialId: MATERIAL_GROUND_ID,
         });
         group.add(child);
         scene.add(group);
@@ -126,13 +166,15 @@ describe("local-to-world transform", () => {
             t: { x: 10, y: 20, z: 30 },
             rot: defaultRotation(),
             s: defaultScale(),
+            ...defaultShadowFlags(),
             children: [],
         });
         const child = new Box("Child", {
             t: { x: 1, y: 2, z: 3 },
             rot: defaultRotation(),
             s: defaultScale(),
-            color: "red",
+            ...defaultShadowFlags(),
+            materialId: MATERIAL_GROUND_ID,
         });
         group.add(child);
 
@@ -145,13 +187,15 @@ describe("local-to-world transform", () => {
             t: defaultTransform(),
             rot: defaultRotation(),
             s: { w: 2, h: 2, d: 2 },
+            ...defaultShadowFlags(),
             children: [],
         });
         const child = new Box("Child", {
             t: { x: 1, y: 0, z: 0 },
             rot: defaultRotation(),
             s: defaultScale(),
-            color: "red",
+            ...defaultShadowFlags(),
+            materialId: MATERIAL_GROUND_ID,
         });
         group.add(child);
 
@@ -163,13 +207,15 @@ describe("local-to-world transform", () => {
             t: { x: 5, y: 0, z: 0 },
             rot: defaultRotation(),
             s: defaultScale(),
+            ...defaultShadowFlags(),
             children: [],
         });
         const child = new Box("Child", {
             t: { x: 1, y: 0, z: 0 },
             rot: defaultRotation(),
             s: defaultScale(),
-            color: "red",
+            ...defaultShadowFlags(),
+            materialId: MATERIAL_GROUND_ID,
         });
         group.add(child);
 
@@ -210,17 +256,109 @@ describe("RuntimeFactory", () => {
             t: { x: 1, y: 0, z: 0 },
             rot: defaultRotation(),
             s: defaultScale(),
-            color: "green",
+            ...defaultShadowFlags(),
+            materialId: MATERIAL_METAL_ID,
         });
         const rebuilt = instantiate(box.serialize());
         expect(rebuilt).toBeInstanceOf(Box);
         expect(rebuilt.uid).toBe(box.uid);
-        expect((rebuilt as Box).color).toBe("green");
+        expect((rebuilt as Box).materialId).toBe(MATERIAL_METAL_ID);
     });
 
-    test("instantiate throws on unknown type", () => {
-        expect(() =>
-            instantiate({ uid: "x", type: "Nope", data: {} }),
-        ).toThrow(/Unknown object type/);
+    test("instantiate returns UnknownObject for unregistered type", () => {
+        const obj = instantiate({ uid: "x", type: "Nope", data: {} });
+        expect(obj).toBeInstanceOf(UnknownObject);
+        expect(obj.type).toBe("Nope");
+    });
+
+    test("factory restores Plane from serialized data", () => {
+        const plane = new Plane("Floor");
+        const rebuilt = instantiate(plane.serialize());
+        expect(rebuilt).toBeInstanceOf(Plane);
+        expect(rebuilt.uid).toBe(plane.uid);
+    });
+
+    test("factory restores Sphere from serialized data", () => {
+        const sphere = new Sphere("Ball");
+        const rebuilt = instantiate(sphere.serialize());
+        expect(rebuilt).toBeInstanceOf(Sphere);
+        expect(rebuilt.uid).toBe(sphere.uid);
+    });
+
+    test("factory restores Cylinder from serialized data", () => {
+        const cyl = new Cylinder("Pillar");
+        const rebuilt = instantiate(cyl.serialize());
+        expect(rebuilt).toBeInstanceOf(Cylinder);
+        expect(rebuilt.uid).toBe(cyl.uid);
+    });
+});
+
+describe("Plane (task 006)", () => {
+    test("defaults round-trip through save()", () => {
+        const plane = new Plane("Floor");
+        const saved = plane.save();
+        expect(saved.castShadows).toBe(true);
+        expect(saved.receiveShadows).toBe(true);
+        expect(saved.t).toEqual({ x: 0, y: 0, z: 0 });
+        expect(saved.materialId).toBe(MATERIAL_GROUND_ID);
+    });
+
+    test("serialize() is JSON-safe", () => {
+        expect(() => JSON.parse(JSON.stringify(new Plane("F").serialize()))).not.toThrow();
+    });
+});
+
+describe("Sphere (task 006)", () => {
+    test("defaults: widthSegments 32, heightSegments 16, shadow flags true", () => {
+        const sphere = new Sphere("Ball");
+        expect(sphere.data.widthSegments).toBe(32);
+        expect(sphere.data.heightSegments).toBe(16);
+        expect(sphere.data.castShadows).toBe(true);
+        expect(sphere.data.receiveShadows).toBe(true);
+        expect(sphere.data.materialId).toBe(MATERIAL_GROUND_ID);
+    });
+
+    test("custom segments preserved after save()", () => {
+        const sphere = new Sphere("Ball", {
+            t: defaultTransform(),
+            rot: defaultRotation(),
+            s: defaultScale(),
+            ...defaultShadowFlags(),
+            materialId: MATERIAL_GROUND_ID,
+            widthSegments: 8,
+            heightSegments: 4,
+        });
+        const saved = sphere.save();
+        expect(saved.widthSegments).toBe(8);
+        expect(saved.heightSegments).toBe(4);
+    });
+});
+
+describe("Cylinder (task 006)", () => {
+    test("defaults: radii 0.5, 32 segments, shadow flags true", () => {
+        const cyl = new Cylinder("Pillar");
+        expect(cyl.data.radiusTop).toBe(0.5);
+        expect(cyl.data.radiusBottom).toBe(0.5);
+        expect(cyl.data.radialSegments).toBe(32);
+        expect(cyl.data.castShadows).toBe(true);
+        expect(cyl.data.receiveShadows).toBe(true);
+        expect(cyl.data.materialId).toBe(MATERIAL_GROUND_ID);
+    });
+
+    test("cone frustum data preserved after save()", () => {
+        const cyl = new Cylinder("Cone", {
+            t: defaultTransform(),
+            rot: defaultRotation(),
+            s: defaultScale(),
+            ...defaultShadowFlags(),
+            materialId: MATERIAL_GROUND_ID,
+            radiusTop: 0,
+            radiusBottom: 0.5,
+            radialSegments: 16,
+        });
+        const saved = cyl.save();
+        expect(saved.radiusTop).toBe(0);
+        expect(saved.radiusBottom).toBe(0.5);
+        expect(saved.radialSegments).toBe(16);
     });
 });

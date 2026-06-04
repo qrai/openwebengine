@@ -1,16 +1,8 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "composite": true
+    "noEmit": true
   },
-  "references": [
-    {
-      "path": "../core"
-    },
-    {
-      "path": "../runtime"
-    }
-  ],
   "include": [
     "src/**/*.ts"
   ]

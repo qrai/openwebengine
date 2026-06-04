@@ -1,34 +1,9 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "jsx": "react-jsx"
+    "jsx": "react-jsx",
+    "types": ["@webgpu/types"]
   },
-  "references": [
-    {
-      "path": "../../packages/core"
-    },
-    {
-      "path": "../../packages/runtime"
-    },
-    {
-      "path": "../../packages/renderer-webgpu"
-    },
-    {
-      "path": "../../packages/assets"
-    },
-    {
-      "path": "../../packages/scripting"
-    },
-    {
-      "path": "../../packages/ui"
-    },
-    {
-      "path": "../../packages/physics"
-    },
-    {
-      "path": "../../packages/serialization"
-    }
-  ],
   "include": [
     "src/**/*.ts",
     "src/**/*.tsx",

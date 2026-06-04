@@ -1,4 +1,4 @@
-import type { SceneData } from "./data.ts";
+import type { SceneData } from "./data-object.ts";
 import { instantiate } from "./factory.ts";
 import type { IGameObject } from "./game-object.ts";
 import { generateUid } from "./utils/uid.ts";
@@ -75,6 +75,27 @@ export class RuntimeScene {
             if (object.uid === uid) parent = objectParent;
         });
         return parent;
+    }
+
+    /** All objects whose name matches, anywhere in the hierarchy. */
+    findByName(name: string): IGameObject[] {
+        const out: IGameObject[] = [];
+        this.walk((object) => {
+            if (object.name === name) out.push(object);
+        });
+        return out;
+    }
+
+    /**
+     * All objects whose `type` discriminator matches, anywhere in the hierarchy.
+     * Callers may narrow the return type via the generic: `findByType<Box>("Box")`.
+     */
+    findByType<T extends IGameObject = IGameObject>(type: string): T[] {
+        const out: T[] = [];
+        this.walk((object) => {
+            if (object.type === type) out.push(object as T);
+        });
+        return out;
     }
 
     /** Serializes the live scene to persisted data. */

@@ -45,6 +45,12 @@ export interface WithScale {
 /** Shared constraint for spatial objects (transform + rotation + scale). */
 export type Spatial = WithTransform & WithRotation & WithScale;
 
+/** Shadow participation flags for renderable objects. */
+export interface WithShadowFlags {
+    castShadows: boolean;
+    receiveShadows: boolean;
+}
+
 /** Identity position at the origin. */
 export function defaultTransform(): TransformData {
     return { x: 0, y: 0, z: 0 };
@@ -58,4 +64,9 @@ export function defaultRotation(): RotationData {
 /** Identity (unit) scale. */
 export function defaultScale(): ScaleData {
     return { w: 1, h: 1, d: 1 };
+}
+
+/** Default shadow flags: both enabled. */
+export function defaultShadowFlags(): WithShadowFlags {
+    return { castShadows: true, receiveShadows: true };
 }

@@ -1,14 +1,16 @@
-import type { WithChildren } from "../data.ts";
+import type { WithChildren } from "../data-object.ts";
 import { IGameObject, IModel } from "../game-object.ts";
 import {
     defaultRotation,
     defaultScale,
+    defaultShadowFlags,
     defaultTransform,
     type Spatial,
+    type WithShadowFlags,
 } from "../transform.ts";
 
 /** Persisted data for a `Group`: a spatial container of nested objects. */
-export interface GroupData extends Spatial, WithChildren {}
+export interface GroupData extends Spatial, WithShadowFlags, WithChildren {}
 
 /**
  * An empty spatial container used to group and transform children. Moving a
@@ -25,6 +27,7 @@ export class Group extends IModel<GroupData> {
                 t: defaultTransform(),
                 rot: defaultRotation(),
                 s: defaultScale(),
+                ...defaultShadowFlags(),
                 children: [],
             },
         );
@@ -76,6 +79,8 @@ export class Group extends IModel<GroupData> {
             t: this.data.t,
             rot: this.data.rot,
             s: this.data.s,
+            castShadows: this.data.castShadows,
+            receiveShadows: this.data.receiveShadows,
             children: this._children.map((child) => child.serialize()),
         };
     }
